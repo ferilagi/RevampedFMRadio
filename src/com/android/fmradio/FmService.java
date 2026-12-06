@@ -2294,8 +2294,15 @@ public class FmService extends Service implements FmRecorder.OnRecorderStateChan
      * Abandon audio focus
      */
     public void abandonAudioFocus() {
-        mAudioManager.abandonAudioFocusRequest(mGainFocusRequest);
-        mGainFocusRequest = null;
+        // INOI A75: mGainFocusRequest bisa null di sini -- belum pernah diisi kalau
+        // requestAudioFocus() tidak pernah berhasil, dan di-set null setelah abandon.
+        // abandonAudioFocusRequest(null) melempar IllegalArgumentException
+        // "Illegal null AudioFocusRequest" (AudioManager.java:4794) -> FATAL di
+        // onDestroy(). Terbukti di log 2026-12-05 20:08 (pid 12748).
+        if (mGainFocusRequest != null) {
+            mAudioManager.abandonAudioFocusRequest(mGainFocusRequest);
+            mGainFocusRequest = null;
+        }
         mIsAudioFocusHeld = false;
     }
 
